@@ -30,7 +30,54 @@ pip install -r requirements.txt
 
 ## Utilisation
 
-_Les commandes seront ajoutées au fil des étapes (collecte, interface)._
+### Collecter les offres (actualisation)
+
+Depuis la racine du projet :
+
+```bash
+python collecter.py                                  # 5 sources, 1 page et 5 fiches par source
+python collecter.py --sites guichet remotive --pages 2 --fiches 10
+python collecter.py --sans-cache                     # retélécharge tout (le cache dure 24 h)
+```
+
+| Option | Défaut | Rôle |
+| --- | --- | --- |
+| `--sites` | toutes | `guichet`, `jobboom`, `jobillico`, `talent`, `remotive` |
+| `--pages` | `1` | Pages de résultats lues par source |
+| `--fiches` | `5` | Fiches détaillées ouvertes par source (description, entreprise, lieu) |
+| `--sans-cache` | non | Ignore le cache disque |
+| `--respecter-robots` | non | Lit et applique `robots.txt` |
+| `--dossier` | `donnees/brut` | Dossier des fichiers produits |
+
+**Sortie :** dans `donnees/brut/`, un fichier `offres_<source>.json` par source, et `rapport_collecte.json` (état de chaque source : `ok`, `vide` ou `erreur`).
+
+**Durée :** environ 2 minutes avec les valeurs par défaut. Le Guichet-Emplois impose 5 secondes entre deux requêtes.
+
+**Si une source est en panne :** les autres continuent. Son état apparaît dans le résumé, avec un message court (ex. « connexion impossible »). Un fichier déjà collecté n'est jamais remplacé par un fichier vide.
+
+### Sources
+
+| Source | Méthode | Délai | Particularité |
+| --- | --- | :-: | --- |
+| Guichet-Emplois | Recherche HTML + fiches RDFa | 5 s | 14 codes CNP du domaine TI, Québec |
+| Jobboom | Catégorie TI + fiches JSON-LD | 2 s | Offres commanditées repérées |
+| Jobillico | Recherche HTML + fiches JSON-LD | 3 s | Lieu et entreprise seulement dans la fiche |
+| Talent.com | Recherche JSON-LD + fiches | 2 s | Coordonnées GPS |
+| Remotive | API JSON publique | 5 s | Télétravail ; offres ouvertes au Canada seulement |
+
+**Règles communes à toutes les sources :**
+- un `User-Agent` honnête (`assistant-emploi/0.1 (projet etudiant, …)`) : l'application ne se fait jamais passer pour un navigateur ;
+- un délai fixe entre deux requêtes au même site et un cache de 24 h. Remotive demande au plus 4 appels par jour : il n'y en a qu'un par collecte, et il est gardé en cache ;
+- un arrêt propre si le site refuse (401, 403 ou 429), sans aucun contournement ;
+- rien d'inventé : une information absente reste vide.
+
+### Tests
+
+Hors ligne, sans aucun appel réseau, depuis la racine du projet :
+
+```bash
+python -m unittest discover -s tests -t . -v
+```
 
 ## Confidentialité
 
@@ -39,4 +86,11 @@ _Les commandes seront ajoutées au fil des étapes (collecte, interface)._
 
 ## Réutilisation du projet collaboratif
 
-_Section complétée à chaque étape : ce qui est repris de `jobs-insights`, de qui, et ce qui a été modifié._
+| Partie | Reprise de | Modifications |
+| --- | --- | --- |
+| `assistant/collecte/outils.py` | Mon livrable 3 (`equipe/dan/livrable3`) | Nouveau `User-Agent`, délais pour Remotive et Jobillico, cache dans `donnees/cache` |
+| `guichet_emplois.py`, `jobboom.py`, `talent.py` | Mon livrable 3 | Intégrés au paquet `assistant.collecte`, lancés par `collecter.py` |
+| `commun.py`, `jsonld.py`, `modele.py` | Mon livrable 3 | Aucune (imports seulement) |
+| `remotive.py` | API étudiée par le prof, Kandet, Hugo et Elvira ; filtre « ouvert au Canada » d'Elvira | Province laissée vide (télétravail), un seul appel par jour |
+| `jobillico.py` | URL de recherche de Mamadou et Hugo ; liens et JSON-LD de Hugo et Elvira | `User-Agent` honnête (Hugo imitait un navigateur), aucun « QC » par défaut |
+| Tests et fixtures | Mon livrable 3 | Fixtures ajoutées pour Remotive et Jobillico |

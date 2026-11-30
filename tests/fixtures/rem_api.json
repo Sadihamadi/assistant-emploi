@@ -1,0 +1,71 @@
+{
+  "00-note": "Fixture reconstituee a partir de la structure documentee de l'API Remotive (champs vus par l'equipe jobs-insights). A remplacer par une vraie reponse enregistree.",
+  "job-count": 6,
+  "jobs": [
+    {
+      "id": 2001001,
+      "url": "https://remotive.com/remote-jobs/software-dev/python-developer-2001001",
+      "title": "Python Developer",
+      "company_name": "Exemple Logiciel Inc.",
+      "category": "Software Development",
+      "tags": ["python", "django", "aws"],
+      "job_type": "full_time",
+      "publication_date": "2026-11-27T10:15:00",
+      "candidate_required_location": "Canada",
+      "salary": "$80k - $95k",
+      "description": "<p>We build <strong>APIs</strong> in Python.</p><ul><li>Django and SQL</li><li>Docker</li></ul>"
+    },
+    {
+      "id": 2001002,
+      "url": "https://remotive.com/remote-jobs/software-dev/frontend-engineer-2001002",
+      "title": "Frontend Engineer",
+      "company_name": "US Only Corp",
+      "job_type": "full_time",
+      "publication_date": "2026-11-26T08:00:00",
+      "candidate_required_location": "USA only",
+      "salary": "",
+      "description": "<p>React</p>"
+    },
+    {
+      "id": 2001003,
+      "url": "https://remotive.com/remote-jobs/software-dev/software-intern-2001003",
+      "title": "Software Engineering Intern",
+      "company_name": "Monde Entier SARL",
+      "job_type": "internship",
+      "publication_date": "2026-11-25T12:00:00",
+      "candidate_required_location": "Worldwide",
+      "salary": "",
+      "description": "<p>Summer internship.</p>"
+    },
+    {
+      "id": 2001004,
+      "url": "https://remotive.com/remote-jobs/software-dev/backend-dev-2001004",
+      "title": "Backend Developer",
+      "company_name": "Europa GmbH",
+      "job_type": "contract",
+      "publication_date": "2026-11-24T12:00:00",
+      "candidate_required_location": "Europe",
+      "description": "<p>Go</p>"
+    },
+    {
+      "id": 2001001,
+      "url": "https://remotive.com/remote-jobs/software-dev/python-developer-2001001",
+      "title": "Python Developer",
+      "company_name": "Exemple Logiciel Inc.",
+      "job_type": "full_time",
+      "publication_date": "2026-11-27T10:15:00",
+      "candidate_required_location": "Canada",
+      "description": "<p>Doublon dans la reponse.</p>"
+    },
+    {
+      "id": 2001005,
+      "url": "",
+      "title": "Sans lien",
+      "company_name": "Incomplet",
+      "job_type": "other",
+      "publication_date": "2026-11-20T12:00:00",
+      "candidate_required_location": "North America",
+      "description": ""
+    }
+  ]
+}

@@ -54,7 +54,7 @@ Chaque étape se termine par : tests verts, mise à jour de ce plan, commit, pui
 | # | Étape | Dates visées | Contenu | Critère (points) | État |
 | :-: | --- | --- | --- | --- | :-: |
 | 0 | Démarrage | 30 nov. | Dépôt, plan, README de base, `.gitignore`, `.env.example`, `requirements.txt` | GitHub (10) | ✅ |
-| 1 | Collecte, 5 sources | 1-3 déc. | Reprise de mes 3 scrapers ; ajout de Remotive et Jobillico ; une source en panne n'arrête pas les autres ; `collecter.py` | Collecte (10) | ⏳ |
+| 1 | Collecte, 5 sources | 1-3 déc. | Reprise de mes 3 scrapers ; ajout de Remotive et Jobillico ; une source en panne n'arrête pas les autres ; `collecter.py` | Collecte (10) | ✅ |
 | 2 | Données | 3-4 déc. | SQLite, normalisation, doublons, fraîcheur, nouvelles et disparues, export JSON | Traitement (10) | ⏳ |
 | 3 | Interface : offres | 5-7 déc. | Liste, fiche détaillée, recherche, filtres, favoris, lien vers l'offre, bouton « Actualiser » | Recherche (10) | ⏳ |
 | 4 | CV et classement | 8-9 déc. | Import PDF, Word ou texte, profil détecté et modifiable, score expliqué | Analyse du CV (10) | ⏳ |
@@ -77,3 +77,9 @@ Le 15 décembre sert de marge : on n'ajoute plus de fonctionnalités, on vérifi
 | Date | Étape | Ce qui a été fait |
 | --- | :-: | --- |
 | 2026-11-30 | 0 | Lecture de l'énoncé, choix techniques, plan, structure du dépôt |
+| 2026-11-30 | 1 | 5 sources dans `assistant/collecte/` (3 reprises de mon L3, Remotive et Jobillico ajoutées), `collecter.py`, rapport de collecte, 121 tests hors ligne |
+
+### Étape 1 — à vérifier par Dan sur son PC (réseau)
+- [ ] `python collecter.py` : les 5 sources répondent-elles ? (noter les états du rapport)
+- [ ] Jobillico : les liens et le JSON-LD des fixtures correspondent-ils au vrai site ? Sinon, enregistrer une vraie page dans `tests/fixtures/` (Ctrl+S) et ajuster.
+- [ ] Remotive : combien d'offres « ouvertes au Canada » ?
