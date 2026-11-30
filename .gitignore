@@ -1,0 +1,24 @@
+# --- Données personnelles : ne JAMAIS les mettre dans le dépôt (exigence du projet) ---
+# Ton vrai CV, ta vraie lettre et tout document personnel vont dans ce dossier.
+mes_documents/
+*.pdf
+*.docx
+!docs/**/*.pdf
+# Lettres et CV adaptés produits par l'application
+exports/
+
+# --- Secrets ---
+.env
+.streamlit/secrets.toml
+
+# --- Fichiers générés par l'application ---
+donnees/cache/
+donnees/*.db
+donnees/*.db-journal
+
+# --- Python ---
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/

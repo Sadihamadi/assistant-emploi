@@ -1,0 +1,10 @@
+# Collecte
+requests>=2.31
+beautifulsoup4>=4.12
+# Interface
+streamlit>=1.40
+# Lecture du CV (PDF, Word) et export Word
+pypdf>=4.0
+python-docx>=1.1
+# IA externe (facultative, utilisée seulement si ANTHROPIC_API_KEY est fournie dans .env)
+anthropic>=0.40
