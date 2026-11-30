@@ -1,0 +1,51 @@
+{
+  "date": "2026-11-30T17:53:08+00:00",
+  "sources": [
+    {
+      "cle": "guichet",
+      "nom": "Guichet-Emplois",
+      "statut": "ok",
+      "offres": 25,
+      "descriptions": 2,
+      "erreur": null,
+      "duree_s": 29.1
+    },
+    {
+      "cle": "jobboom",
+      "nom": "Jobboom",
+      "statut": "ok",
+      "offres": 15,
+      "descriptions": 5,
+      "erreur": null,
+      "duree_s": 13.6
+    },
+    {
+      "cle": "jobillico",
+      "nom": "Jobillico",
+      "statut": "ok",
+      "offres": 11,
+      "descriptions": 5,
+      "erreur": null,
+      "duree_s": 19.5
+    },
+    {
+      "cle": "talent",
+      "nom": "Talent.com",
+      "statut": "ok",
+      "offres": 3,
+      "descriptions": 3,
+      "erreur": null,
+      "duree_s": 12.4
+    },
+    {
+      "cle": "remotive",
+      "nom": "Remotive",
+      "statut": "ok",
+      "offres": 10,
+      "descriptions": 10,
+      "erreur": null,
+      "duree_s": 0.4
+    }
+  ],
+  "total": 64
+}
