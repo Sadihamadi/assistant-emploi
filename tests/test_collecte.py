@@ -1,6 +1,7 @@
 """Tests hors ligne du lancement des 5 sources (assistant.collecte) et de collecter.py."""
 
 import json
+import sqlite3
 import tempfile
 import unittest
 from contextlib import redirect_stdout
@@ -82,7 +83,9 @@ class TestScriptCollecter(unittest.TestCase):
         with mock.patch.dict(collecte.SOURCES, sources, clear=True), \
              mock.patch.object(collecter, "SOURCES", sources), \
              mock.patch.object(collecter, "Client") as faux_client, redirect_stdout(StringIO()) as sortie:
-            code = collecter.main(list(arguments) + ["--dossier", dossier.name])
+            code = collecter.main(list(arguments) + ["--dossier", dossier.name,
+                                                      "--base", str(Path(dossier.name) / "offres.db"),
+                                                      "--export", str(Path(dossier.name) / "offres.json")])
         return code, Path(dossier.name), sortie.getvalue(), faux_client
 
     def test_fichiers_produits(self):
@@ -95,8 +98,34 @@ class TestScriptCollecter(unittest.TestCase):
         self.assertIn("Résumé de la collecte", sortie)
 
     def test_code_1_si_aucune_offre(self):
-        code, _, _, _ = self.lancer({"a": ("A", faux_module(exception=RuntimeError("panne")))})
+        code, dossier, sortie, _ = self.lancer({"a": ("A", faux_module(exception=RuntimeError("panne")))})
         self.assertEqual(code, 1)
+        self.assertFalse((dossier / "offres.db").exists())            # base non modifiée
+        self.assertIn("la base n'est pas modifiée", sortie)
+
+    def test_base_et_jeu_de_donnees(self):
+        offres = [offre(1), offre(2), Offre(id="x-3", source="jobillico", titre="Mécanicien", url="https://x/3")]
+        code, dossier, sortie, _ = self.lancer({"a": ("A", faux_module(offres))})
+        self.assertEqual(code, 0)
+        document = json.loads((dossier / "offres.json").read_text(encoding="utf-8"))
+        self.assertEqual(document["nombre"], 3)
+        self.assertIn("3 nouvelles", sortie)
+        self.assertIn("1 hors TI", sortie)
+
+    def test_depuis_brut_sans_reseau(self):
+        sources = {"a": ("A", faux_module([offre(1), offre(2)]))}
+        _, dossier, _, _ = self.lancer(sources)                            # 1re collecte → donnees/brut
+        with mock.patch.dict(collecte.SOURCES, sources, clear=True), mock.patch.object(collecter, "SOURCES", sources), \
+             mock.patch.object(collecter, "collecter_tout") as reseau, redirect_stdout(StringIO()) as sortie:
+            code = collecter.main(["--depuis-brut", "--dossier", str(dossier), "--base", str(dossier / "offres.db"),
+                                   "--export", str(dossier / "offres.json")])
+        self.assertEqual(code, 0)
+        reseau.assert_not_called()
+        self.assertIn("2 déjà connues", sortie.getvalue())
+        infos = json.loads((dossier / "rapport_collecte.json").read_text(encoding="utf-8"))
+        with sqlite3.connect(dossier / "offres.db") as base:
+            dates = [ligne[0] for ligne in base.execute("SELECT date FROM collectes")]
+        self.assertEqual(dates, [infos["date"], infos["date"]])          # date de la collecte d'origine
 
     def test_options_du_client(self):
         _, _, _, faux_client = self.lancer({"a": ("A", faux_module([offre(1)]))}, ["--sans-cache", "--respecter-robots"])

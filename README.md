@@ -49,7 +49,16 @@ python collecter.py --sans-cache                     # retélécharge tout (le c
 | `--respecter-robots` | non | Lit et applique `robots.txt` |
 | `--dossier` | `donnees/brut` | Dossier des fichiers produits |
 
-**Sortie :** dans `donnees/brut/`, un fichier `offres_<source>.json` par source, et `rapport_collecte.json` (état de chaque source : `ok`, `vide` ou `erreur`).
+**Sortie :**
+
+| Fichier | Contenu | Publié ? |
+| --- | --- | :-: |
+| `donnees/brut/offres_<source>.json` | Offres de chaque source, telles que collectées | oui |
+| `donnees/brut/rapport_collecte.json` | État de chaque source : `ok`, `vide` ou `erreur` | oui |
+| `donnees/offres.db` | Base SQLite de l'application, avec l'historique | non (recréée au besoin) |
+| `donnees/offres.json` | **Jeu de données traité** : offres actives, prêtes à l'emploi | oui |
+
+**Sans Internet :** `python collecter.py --depuis-brut` reconstruit la base à partir de `donnees/brut/`. C'est utile après un `git clone`, ou si le réseau tombe pendant la démonstration.
 
 **Durée :** environ 2 minutes avec les valeurs par défaut. Le Guichet-Emplois impose 5 secondes entre deux requêtes.
 
@@ -70,6 +79,25 @@ python collecter.py --sans-cache                     # retélécharge tout (le c
 - un délai fixe entre deux requêtes au même site et un cache de 24 h. Remotive demande au plus 4 appels par jour : il n'y en a qu'un par collecte, et il est gardé en cache ;
 - un arrêt propre si le site refuse (401, 403 ou 429), sans aucun contournement ;
 - rien d'inventé : une information absente reste vide.
+
+### Traitement des données
+
+Après chaque collecte, `collecter.py` traite les offres dans cet ordre :
+
+| Étape | Module | Ce qui est fait |
+| :-: | --- | --- |
+| 1 | `traitement/nettoyage.py` | Espaces, texte vide → `None`, province en code (« , QC » → `QC`), date vérifiée |
+| 2 | `traitement/regroupement.py` | Doublons fusionnés : même numéro, ou même titre, entreprise et ville sur deux diffuseurs différents |
+| 3 | `traitement/competences.py` | Compétences TI et statut de stage lus dans le titre et la description |
+| 4 | `traitement/nettoyage.py` | Domaine TI : l'offre relève-t-elle de l'informatique ? La raison est gardée |
+| 5 | `stockage.py` | Base SQLite : offres nouvelles, déjà connues, revenues ou disparues |
+
+**Règles de qualité :**
+- **Rien d'inventé.** Le nettoyage corrige la forme, jamais le fond : une province inconnue reste vide.
+- **Rien de perdu.** Si une collecte n'a pas rouvert la fiche d'une offre, la description déjà enregistrée est gardée.
+- **Hors TI ne veut pas dire supprimé.** La recherche « informatique » de Jobillico renvoie aussi des postes de mécanicien ou de vendeur. Ces offres sont gardées, mais marquées hors TI et masquées par défaut.
+- **« Disparue » seulement si on en est sûr.** Une offre devient inactive seulement si sa source a répondu à la collecte sans la montrer. Si un site est en panne, ses offres restent actives.
+- **Ancienneté.** Une offre publiée il y a plus de 60 jours est signalée (Jobboom garde des offres de 2023).
 
 ### Tests
 
@@ -94,3 +122,7 @@ python -m unittest discover -s tests -t . -v
 | `remotive.py` | API étudiée par le prof, Kandet, Hugo et Elvira ; filtre « ouvert au Canada » d'Elvira | Province laissée vide (télétravail), un seul appel par jour |
 | `jobillico.py` | URL de recherche de Mamadou et Hugo ; liens et JSON-LD de Hugo et Elvira | `User-Agent` honnête (Hugo imitait un navigateur), aucun « QC » par défaut |
 | Tests et fixtures | Mon livrable 3 | Fixtures ajoutées pour Remotive et Jobillico |
+| `traitement/regroupement.py`, `traitement/competences.py` | Mon livrable 3 (lots 6 et 10) ; motifs de compétences de Hugo et du prof | Aucune (imports seulement) |
+| Filtre « domaine TI » | Idée d'Elvira, Hugo et Mamadou | Règles réécrites, raison affichée, offres gardées et non supprimées |
+| Ancienneté des offres | Idée d'Elvira et de Mamadou (« fraîcheur ») | Signalement après 60 jours ; date inconnue = pas ancienne |
+| Historique (nouvelles et disparues) | Idée de Kandet et de Mamadou | Dans SQLite ; « disparue » seulement si la source a répondu |

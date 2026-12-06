@@ -55,7 +55,7 @@ Chaque étape se termine par : tests verts, mise à jour de ce plan, commit, pui
 | :-: | --- | --- | --- | --- | :-: |
 | 0 | Démarrage | 30 nov. | Dépôt, plan, README de base, `.gitignore`, `.env.example`, `requirements.txt` | GitHub (10) | ✅ |
 | 1 | Collecte, 5 sources | 1-3 déc. | Reprise de mes 3 scrapers ; ajout de Remotive et Jobillico ; une source en panne n'arrête pas les autres ; `collecter.py` | Collecte (10) | ✅ |
-| 2 | Données | 3-4 déc. | SQLite, normalisation, doublons, fraîcheur, nouvelles et disparues, export JSON | Traitement (10) | ⏳ |
+| 2 | Données | 3-4 déc. | SQLite, normalisation, doublons, fraîcheur, nouvelles et disparues, export JSON | Traitement (10) | ✅ |
 | 3 | Interface : offres | 5-7 déc. | Liste, fiche détaillée, recherche, filtres, favoris, lien vers l'offre, bouton « Actualiser » | Recherche (10) | ⏳ |
 | 4 | CV et classement | 8-9 déc. | Import PDF, Word ou texte, profil détecté et modifiable, score expliqué | Analyse du CV (10) | ⏳ |
 | 5 | Aide à la candidature | 10-12 déc. | Adéquation CV et offre, points forts et à améliorer, CV adapté, lettre, contrôle anti-invention, export Word | Assistance (15) | ⏳ |
@@ -78,8 +78,14 @@ Le 15 décembre sert de marge : on n'ajoute plus de fonctionnalités, on vérifi
 | --- | :-: | --- |
 | 2026-11-30 | 0 | Lecture de l'énoncé, choix techniques, plan, structure du dépôt |
 | 2026-11-30 | 1 | 5 sources dans `assistant/collecte/` (3 reprises de mon L3, Remotive et Jobillico ajoutées), `collecter.py`, rapport de collecte, 121 tests hors ligne |
+| 2026-12-06 | 2 | Traitement (nettoyage, doublons, compétences, stage, domaine TI, ancienneté), base SQLite avec historique, `--depuis-brut`, jeu de données `donnees/offres.json` (64 offres, 55 TI) ; 174 tests |
 
 ### Étape 1 — à vérifier par Dan sur son PC (réseau)
-- [ ] `python collecter.py` : les 5 sources répondent-elles ? (noter les états du rapport)
-- [ ] Jobillico : les liens et le JSON-LD des fixtures correspondent-ils au vrai site ? Sinon, enregistrer une vraie page dans `tests/fixtures/` (Ctrl+S) et ajuster.
-- [ ] Remotive : combien d'offres « ouvertes au Canada » ?
+- [x] `python collecter.py` : les 5 sources répondent-elles ? → oui, 5 « ok »
+- [x] Jobillico : les liens et le JSON-LD des fixtures correspondent-ils au vrai site ? → oui, 11 offres réelles. Sinon, enregistrer une vraie page dans `tests/fixtures/` (Ctrl+S) et ajuster.
+- [x] Remotive : combien d'offres « ouvertes au Canada » ? → 10 (collecte du 2026-11-30 : 64 offres, 5 sources « ok »)
+
+### Constats sur la 1re collecte réelle (2026-11-30)
+- Guichet-Emplois : 24 offres sur 25 viennent de Talent.com (partenaire) ; leur fiche n'a pas de description complète. Ce n'est pas un bug.
+- Jobillico : la recherche « informatique » renvoie aussi des postes hors TI (mécanicien, vendeur) → filtre « domaine TI » (étape 2).
+- Jobboom : 3 offres de plus de 60 jours, dont une de 2023 → signalement de l'ancienneté (étape 2).
