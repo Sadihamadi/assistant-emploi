@@ -1,7 +1,8 @@
 """Modèle commun ``Offre`` et exports JSON / CSV.
 
-Les trois scrapers (Guichet-Emplois, Jobboom, Talent.com) produisent tous des ``Offre``.
-Règle d'intégrité (AGENTS.md) : une information absente reste ``None``, jamais devinée.
+Les cinq sources (Guichet-Emplois, Jobboom, Jobillico, Talent.com, Remotive) produisent toutes des ``Offre``.
+Le traitement (``assistant.traitement``) remplit ensuite ``competences``, ``statut_stage`` et ``pertinente_ti``.
+Règle d'intégrité : une information absente reste ``None``, jamais devinée.
 """
 
 from __future__ import annotations
@@ -19,7 +20,7 @@ class Offre:
 
     # Obligatoires : sans eux, l'offre n'est pas exploitable.
     id: str                                   # préfixe de source + numéro, ex. "ge-50738681"
-    source: str                               # "guichet-emplois", "jobboom", "talent"
+    source: str                               # "guichet-emplois", "jobboom", "jobillico", "talent", "remotive"
     titre: str
     url: str
 
@@ -37,7 +38,11 @@ class Offre:
     salaire: str | None = None                # texte tel qu'affiché
     description: str | None = None            # texte sans balises HTML
     competences: list[str] = field(default_factory=list)
-    doublons: list[str] = field(default_factory=list)  # id des offres fusionnées dans celle-ci (lot 6)
+    doublons: list[str] = field(default_factory=list)  # id des offres fusionnées dans celle-ci
+
+    # Remplis par le traitement (étape 2), à partir du titre et de la description.
+    statut_stage: str | None = None           # "confirmed_stage", "possible_stage" ou "not_indicated"
+    pertinente_ti: bool | None = None         # l'offre relève-t-elle de l'informatique ?
 
 
 CHAMPS = [f.name for f in fields(Offre)]
