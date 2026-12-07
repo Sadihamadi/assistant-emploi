@@ -4,7 +4,7 @@ Application locale qui accompagne un étudiant en informatique dans sa recherche
 
 Projet de session du cours 420-SV2-OQ (Développement de services d'échanges de données), Collège O'Sullivan de Québec, automne 2026. Il est construit à partir des acquis du projet collaboratif [`jobs-insights`](https://github.com/chergreg/jobs-insights).
 
-> **État :** en développement (collecte, traitement et interface de recherche prêts). Voir le [plan du projet](docs/plan.md) pour l'avancement étape par étape.
+> **État :** en développement (collecte, traitement, recherche, analyse du CV et classement prêts). Voir le [plan du projet](docs/plan.md) pour l'avancement étape par étape.
 
 ## Fonctionnalités prévues
 
@@ -41,6 +41,8 @@ L'application s'ouvre dans le navigateur (http://localhost:8501). Au premier lan
 | Onglet | Contenu |
 | --- | --- |
 | 🔎 Offres | Liste des offres (20 par page), chiffres clés, détails, lien vers l'offre d'origine, bouton favori |
+| 👤 Mon CV | Import du CV (PDF, Word, texte), profil détecté et modifiable, préférences de recherche |
+| 🎯 Classement | Offres classées selon le profil, score sur 100 expliqué, compétences à développer |
 | ⭐ Favoris | Offres sélectionnées, note personnelle pour chacune, export CSV pour Excel |
 | 📊 Collecte | État de chaque source à la dernière collecte, historique (nouvelles, disparues…) |
 
@@ -51,6 +53,30 @@ L'application s'ouvre dans le navigateur (http://localhost:8501). Au premier lan
 - offres anciennes et offres hors informatique : masquables, ou affichables sur demande.
 
 **Actualiser** (barre latérale) : lance une collecte en ligne (environ 2 minutes), ou reconstruit la base sans Internet. Le journal de la collecte s'affiche dans l'onglet 📊 Collecte.
+
+### Analyse du CV et classement
+
+1. Dans **👤 Mon CV**, importez votre CV (ou cliquez sur « Essayer avec le CV d'exemple », une candidate fictive).
+2. Vérifiez le profil détecté : compétences, langues, formation. Retirez une erreur, ajoutez un oubli.
+3. Indiquez ce que vous cherchez : postes visés, lieux, télétravail, stage ou emploi. Ces préférences ne sont jamais déduites du CV.
+4. Enregistrez, puis ouvrez **🎯 Classement**.
+
+**Calcul du score (sur 100)** — une somme de points, sans boîte noire :
+
+| Critère | Points | Règle |
+| --- | :-: | --- |
+| Compétences | 50 | Part des compétences de l'offre présentes dans le CV |
+| Poste visé | 20 | Un des postes visés apparaît dans le titre |
+| Stage ou emploi | 10 | L'offre correspond au type recherché |
+| Lieu | 10 | Un des lieux choisis, ou télétravail accepté |
+| Récence | 10 | Moins de 30 jours : 10 ; moins de 60 jours : 5 |
+
+- **Critère inconnu = moitié des points.** Par exemple, une offre sans description a des compétences inconnues : 25 points sur 50, et la mention « fiabilité faible ».
+- **Critère sans objet = retiré du calcul.** Par exemple, si vous n'avez indiqué aucun lieu.
+- **Alertes, sans points :** l'offre demande l'anglais mais le CV n'en parle pas, ou le poste est de niveau avancé (sénior, chef…).
+- **Compétences à développer :** les compétences absentes du CV les plus demandées parmi vos 20 meilleures offres.
+
+**Confidentialité :** le CV et le profil restent dans la base locale (`donnees/offres.db`, exclue du dépôt). Le bouton « Effacer mon CV » les supprime. Le seul CV publié est un exemple **fictif** : `docs/exemples/cv_exemple.txt`.
 
 ### Collecter les offres (actualisation)
 
@@ -149,3 +175,4 @@ python -m unittest discover -s tests -t . -v
 | Ancienneté des offres | Idée d'Elvira et de Mamadou (« fraîcheur ») | Signalement après 60 jours ; date inconnue = pas ancienne |
 | Historique (nouvelles et disparues) | Idée de Kandet et de Mamadou | Dans SQLite ; « disparue » seulement si la source a répondu |
 | Interface de recherche | Idée des pages HTML de Kandet, Mamadou et Elvira | Application Streamlit ; filtres testés hors ligne dans `assistant/recherche.py` |
+| Analyse du CV et score | Idée de l'analyse de CV de Kandet et de Mamadou | Score par critères écrit pour ce projet ; critère inconnu = moitié des points |

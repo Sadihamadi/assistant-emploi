@@ -18,11 +18,16 @@ import streamlit as st
 
 import collecter
 from assistant import stockage
+from assistant.classement import classer, competences_a_developper
+from assistant.cv import Profil, analyser_cv, lire_cv
 from assistant.recherche import (EMPLOIS, NOMS_SOURCES, STAGES, TOUS, TRI_DATE, TRI_PERTINENCE, Filtres,
                                  anciennete_texte, choix_possibles, est_un_stage, filtrer, statistiques)
+from assistant.traitement.competences import MOTIFS_COMPETENCES
 from assistant.traitement.nettoyage import JOURS_MAX, age_jours
 
 PAR_PAGE = 20
+CV_EXEMPLE = Path(__file__).resolve().parent / "docs" / "exemples" / "cv_exemple.txt"
+COMPETENCES_CONNUES = [nom for nom, _ in MOTIFS_COMPETENCES]
 NOMS_STATUTS = {"ok": "✅ ok", "vide": "⚠️ vide", "erreur": "❌ erreur"}
 
 st.set_page_config(page_title="Assistant emploi", page_icon="💼", layout="wide")
@@ -58,12 +63,34 @@ def preparer_base() -> None:
             lancer_collecter(["--depuis-brut"])
 
 
-def charger() -> tuple[list[dict], dict[str, str | None], dict | None, list[dict]]:
+def charger() -> tuple[list[dict], dict[str, str | None], dict | None, list[dict], dict | None]:
     c = connexion()
     try:
-        return stockage.lister(c), stockage.favoris(c), stockage.derniere_collecte(c), stockage.historique(c)
+        return (stockage.lister(c), stockage.favoris(c), stockage.derniere_collecte(c), stockage.historique(c),
+                stockage.lire_profil(c))
     finally:
         c.close()
+
+
+def sauvegarder_profil(profil: Profil, texte_cv: str | None, nom_fichier: str | None) -> None:
+    c = connexion()
+    try:
+        stockage.enregistrer_profil(c, profil.en_dict(), texte_cv, nom_fichier)
+    finally:
+        c.close()
+
+
+def effacer_profil() -> None:
+    c = connexion()
+    try:
+        stockage.effacer_profil(c)
+    finally:
+        c.close()
+
+
+def liste_de_texte(texte: str) -> list[str]:
+    """« développeur, support ; analyste » → ["développeur", "support", "analyste"]."""
+    return [m.strip() for m in texte.replace(";", ",").split(",") if m.strip()]
 
 
 def basculer_favori(offre_id: str, est_favori: bool) -> None:
@@ -269,11 +296,114 @@ def onglet_collecte(derniere: dict | None, historique: list[dict]) -> None:
         hide_index=True, use_container_width=True)
 
 
+def onglet_cv(enregistre: dict | None) -> None:
+    st.markdown("Votre CV reste sur cet ordinateur : il n'est **jamais** publié sur GitHub ni envoyé ailleurs. "
+                "Rangez le fichier dans `mes_documents/` (dossier exclu du dépôt).")
+    fichier = st.file_uploader("Importer mon CV (PDF, Word ou texte)", type=["pdf", "docx", "txt", "md"])
+    if fichier is not None and st.session_state.get("cv_fichier") != (fichier.name, fichier.size):
+        try:
+            texte = lire_cv(fichier.name, fichier.getvalue())
+            st.session_state["cv_importe"] = (fichier.name, texte, analyser_cv(texte))
+            st.session_state["cv_fichier"] = (fichier.name, fichier.size)
+        except ValueError as erreur:
+            st.error(f"Lecture impossible : {erreur}")
+    if st.button("Essayer avec le CV d'exemple (candidate fictive)"):
+        texte = CV_EXEMPLE.read_text(encoding="utf-8")
+        st.session_state["cv_importe"] = (CV_EXEMPLE.name, texte, analyser_cv(texte))
+
+    importe = st.session_state.get("cv_importe")
+    if importe:
+        nom, texte_cv, profil = importe
+        ancien = Profil.depuis_dict(enregistre["profil"]) if enregistre else Profil()
+        # Les préférences déjà choisies sont gardées ; seul ce qui vient du CV est remplacé.
+        profil.postes_vises, profil.lieux = ancien.postes_vises, ancien.lieux
+        profil.accepte_teletravail, profil.type_recherche = ancien.accepte_teletravail, ancien.type_recherche
+        st.success(f"CV « {nom} » lu : {len(profil.competences)} compétences reconnues. "
+                   "Vérifiez le profil ci-dessous, puis enregistrez-le.")
+    elif enregistre:
+        nom, texte_cv, profil = enregistre.get("nom_fichier"), None, Profil.depuis_dict(enregistre["profil"])
+        st.caption(f"Profil enregistré le {enregistre['modifie_le'][:10]}"
+                   + (f" à partir de « {nom} »" if nom else "") + ".")
+    else:
+        st.info("Importez votre CV pour obtenir un classement des offres selon votre profil.")
+        return
+
+    with st.form("profil"):
+        st.subheader("Ce que contient votre CV")
+        options = sorted(set(COMPETENCES_CONNUES) | set(profil.competences), key=str.casefold)
+        reconnues = [c for c in profil.competences if c in COMPETENCES_CONNUES]
+        autres_existantes = [c for c in profil.competences if c not in COMPETENCES_CONNUES]
+        competences = st.multiselect("Compétences (retirez une erreur, ajoutez un oubli)", options, default=reconnues)
+        autres = st.text_input("Autres compétences, séparées par des virgules", ", ".join(autres_existantes),
+                               help="Une compétence hors de la liste compte si elle est écrite dans l'offre.")
+        langues = st.multiselect("Langues", ["Français", "Anglais", "Espagnol"], default=profil.langues)
+        st.caption("Formation repérée : " + (", ".join(profil.formations) or "aucune"))
+        st.subheader("Ce que vous cherchez (jamais déduit du CV)")
+        postes = st.text_input("Postes visés, séparés par des virgules", ", ".join(profil.postes_vises),
+                               placeholder="ex. développeur, programmeur, support, informatique")
+        lieux = st.text_input("Lieux, séparés par des virgules", ", ".join(profil.lieux), placeholder="ex. Québec, Lévis")
+        teletravail = st.checkbox("J'accepte le télétravail", value=profil.accepte_teletravail)
+        types = [TOUS, STAGES, EMPLOIS]
+        type_recherche = st.radio("Je cherche", types, index=types.index(profil.type_recherche), horizontal=True)
+        if st.form_submit_button("Enregistrer mon profil", type="primary"):
+            nouveau = Profil(competences=competences + [c for c in liste_de_texte(autres) if c not in competences],
+                             langues=langues, formations=profil.formations, postes_vises=liste_de_texte(postes),
+                             lieux=liste_de_texte(lieux), accepte_teletravail=teletravail,
+                             type_recherche=type_recherche)
+            sauvegarder_profil(nouveau, texte_cv, nom)
+            st.session_state.pop("cv_importe", None)
+            st.rerun()
+
+    if texte_cv:
+        with st.expander("Texte lu dans le CV (pour vérifier la lecture)"):
+            st.text(texte_cv)
+    if enregistre and st.button("Effacer mon CV et mon profil de l'application"):
+        effacer_profil()
+        st.session_state.pop("cv_importe", None)
+        st.rerun()
+
+
+def onglet_classement(offres: list[dict], favoris: dict, enregistre: dict | None) -> None:
+    if not enregistre:
+        st.info("Enregistrez d'abord votre profil dans l'onglet « 👤 Mon CV ».")
+        return
+    profil = Profil.depuis_dict(enregistre["profil"])
+    classement = classer(offres, profil)
+    st.markdown("**Comment le score est calculé (sur 100)** : compétences en commun (50), poste visé dans le titre "
+                "(20), stage ou emploi (10), lieu ou télétravail (10), récence (10). Un critère **inconnu** vaut la "
+                "moitié de ses points : ni bonus, ni pénalité.")
+    a_developper = competences_a_developper(classement)
+    if a_developper:
+        st.markdown("**Compétences demandées par vos 20 meilleures offres, absentes de votre CV** : "
+                    + ", ".join(f"{nom} ({n})" for nom, n in a_developper))
+    nombre = st.slider("Nombre d'offres affichées", 5, max(5, len(classement)), min(20, max(5, len(classement))))
+    for offre, corr in classement[:nombre]:
+        with st.container(border=True):
+            gauche, droite = st.columns([5, 1])
+            with gauche:
+                st.markdown(f"**{offre['titre']}**")
+                st.caption(ligne_infos(offre))
+                st.progress(corr.score / 100, text=f"Score : {corr.score} / 100"
+                            + ("" if corr.fiable else " (fiabilité faible : compétences de l'offre inconnues)"))
+                st.markdown("\n".join(f"- {r}" for r in corr.raisons))
+                if corr.manquantes:
+                    st.markdown("À développer : " + " ".join(f"`{c}`" for c in corr.manquantes))
+                for alerte in corr.alertes:
+                    st.warning(alerte)
+            with droite:
+                est_favori = offre["id"] in favoris
+                if st.button("★ Retirer" if est_favori else "☆ Favori", key=f"classement-fav-{offre['id']}",
+                             use_container_width=True):
+                    basculer_favori(offre["id"], est_favori)
+                    st.rerun()
+                st.link_button("Voir l'offre ↗", offre["url"], use_container_width=True)
+
+
 # --- Page --------------------------------------------------------------------------------------------
 
 def main() -> None:
     preparer_base()
-    offres, favoris, derniere, historique = charger()
+    offres, favoris, derniere, historique, profil = charger()
 
     st.title("💼 Assistant de recherche d'emploi")
     st.caption("Offres en informatique au Québec et au Canada, sur 5 sources : "
@@ -282,12 +412,16 @@ def main() -> None:
     filtres = barre_laterale(offres)
     zone_actualisation()
 
-    onglets = st.tabs(["🔎 Offres", f"⭐ Favoris ({len(favoris)})", "📊 Collecte"])
+    onglets = st.tabs(["🔎 Offres", "👤 Mon CV", "🎯 Classement", f"⭐ Favoris ({len(favoris)})", "📊 Collecte"])
     with onglets[0]:
         onglet_offres(offres, favoris, filtres)
     with onglets[1]:
-        onglet_favoris(offres, favoris)
+        onglet_cv(profil)
     with onglets[2]:
+        onglet_classement(offres, favoris, profil)
+    with onglets[3]:
+        onglet_favoris(offres, favoris)
+    with onglets[4]:
         onglet_collecte(derniere, historique)
 
 
