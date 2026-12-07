@@ -4,7 +4,7 @@ Application locale qui accompagne un étudiant en informatique dans sa recherche
 
 Projet de session du cours 420-SV2-OQ (Développement de services d'échanges de données), Collège O'Sullivan de Québec, automne 2026. Il est construit à partir des acquis du projet collaboratif [`jobs-insights`](https://github.com/chergreg/jobs-insights).
 
-> **État :** en développement. Voir le [plan du projet](docs/plan.md) pour l'avancement étape par étape.
+> **État :** en développement (collecte, traitement et interface de recherche prêts). Voir le [plan du projet](docs/plan.md) pour l'avancement étape par étape.
 
 ## Fonctionnalités prévues
 
@@ -29,6 +29,28 @@ pip install -r requirements.txt
 **Configuration (facultative) :** copiez `.env.example` sous le nom `.env` pour activer l'IA externe. Sans ce fichier, l'application fonctionne entièrement avec ses règles.
 
 ## Utilisation
+
+### Lancer l'application
+
+```bash
+streamlit run app.py
+```
+
+L'application s'ouvre dans le navigateur (http://localhost:8501). Au premier lancement, la base est construite automatiquement à partir des offres déjà collectées (`donnees/brut/`) : aucune collecte n'est nécessaire pour commencer.
+
+| Onglet | Contenu |
+| --- | --- |
+| 🔎 Offres | Liste des offres (20 par page), chiffres clés, détails, lien vers l'offre d'origine, bouton favori |
+| ⭐ Favoris | Offres sélectionnées, note personnelle pour chacune, export CSV pour Excel |
+| 📊 Collecte | État de chaque source à la dernière collecte, historique (nouvelles, disparues…) |
+
+**Filtres** (barre latérale) :
+- mots-clés, sans tenir compte des accents ni des majuscules (dans le titre, l'entreprise, le lieu, la description et les compétences) ;
+- stage ou emploi, lieu, source, modalité, compétences (toutes requises) et date de publication ;
+- tri par date ou par pertinence (un mot trouvé dans le titre compte plus) ;
+- offres anciennes et offres hors informatique : masquables, ou affichables sur demande.
+
+**Actualiser** (barre latérale) : lance une collecte en ligne (environ 2 minutes), ou reconstruit la base sans Internet. Le journal de la collecte s'affiche dans l'onglet 📊 Collecte.
 
 ### Collecter les offres (actualisation)
 
@@ -126,3 +148,4 @@ python -m unittest discover -s tests -t . -v
 | Filtre « domaine TI » | Idée d'Elvira, Hugo et Mamadou | Règles réécrites, raison affichée, offres gardées et non supprimées |
 | Ancienneté des offres | Idée d'Elvira et de Mamadou (« fraîcheur ») | Signalement après 60 jours ; date inconnue = pas ancienne |
 | Historique (nouvelles et disparues) | Idée de Kandet et de Mamadou | Dans SQLite ; « disparue » seulement si la source a répondu |
+| Interface de recherche | Idée des pages HTML de Kandet, Mamadou et Elvira | Application Streamlit ; filtres testés hors ligne dans `assistant/recherche.py` |
