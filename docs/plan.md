@@ -58,7 +58,7 @@ Chaque étape se termine par : tests verts, mise à jour de ce plan, commit, pui
 | 2 | Données | 3-4 déc. | SQLite, normalisation, doublons, fraîcheur, nouvelles et disparues, export JSON | Traitement (10) | ✅ |
 | 3 | Interface : offres | 5-7 déc. | Liste, fiche détaillée, recherche, filtres, favoris, lien vers l'offre, bouton « Actualiser » | Recherche (10) | ✅ |
 | 4 | CV et classement | 8-9 déc. | Import PDF, Word ou texte, profil détecté et modifiable, score expliqué | Analyse du CV (10) | ✅ |
-| 5 | Aide à la candidature | 10-12 déc. | Adéquation CV et offre, points forts et à améliorer, CV adapté, lettre, contrôle anti-invention, export Word | Assistance (15) | ⏳ |
+| 5 | Aide à la candidature | 10-12 déc. | Adéquation CV et offre, points forts et à améliorer, CV adapté, lettre, contrôle anti-invention, export Word | Assistance (15) | ✅ |
 | 6 | Validation et oral | 13-15 déc. | Cas réel avec mon CV, bilan anonymisé, README final, diapositives, scénario de démo | Validation (5), pairs (20) | ⏳ |
 
 Le 15 décembre sert de marge : on n'ajoute plus de fonctionnalités, on vérifie seulement.
@@ -81,6 +81,8 @@ Le 15 décembre sert de marge : on n'ajoute plus de fonctionnalités, on vérifi
 | 2026-12-06 | 2 | Traitement (nettoyage, doublons, compétences, stage, domaine TI, ancienneté), base SQLite avec historique, `--depuis-brut`, jeu de données `donnees/offres.json` (64 offres, 55 TI) ; 174 tests |
 | 2026-12-07 | 3 | Interface Streamlit (`app.py`) : onglets Offres, Favoris, Collecte ; filtres et recherche sans accents (`assistant/recherche.py`) ; favoris avec note et export CSV ; actualisation depuis l'application ; test de fumée avec un faux Streamlit ; 191 tests |
 | 2026-12-07 | 4 | Lecture du CV (`assistant/cv.py` : PDF, Word, texte), profil modifiable, score sur 100 par critères (`assistant/classement.py`), onglets « Mon CV » et « Classement », CV d'exemple fictif ; correction : un critère inconnu vaut la moitié des points (une offre presque vide obtenait 100) ; 215 tests |
+| 2026-12-07 | — | Interface en français (textes d'invite, bouton « Deploy » masqué), titres avec majuscule |
+| 2026-12-07 | 5 | Aide à la candidature (`assistant/candidature.py`) : adéquation, conseils CV, lettre par règles (élision « d'analyste », phrases du CV recollées), contrôle anti-invention ; IA facultative avec accord (`assistant/ia.py`) ; onglet « Candidature », export Word ; 239 tests |
 
 ### Étape 1 — à vérifier par Dan sur son PC (réseau)
 - [x] `python collecter.py` : les 5 sources répondent-elles ? → oui, 5 « ok »

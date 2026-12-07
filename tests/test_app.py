@@ -20,20 +20,27 @@ from assistant import stockage
 from assistant.modele import Offre, exporter_json
 
 
+DEFAUTS = {"text_input": "", "multiselect": [], "checkbox": False, "button": False, "download_button": False,
+           "number_input": 1, "file_uploader": None, "form_submit_button": False}
+
+
+def configurer(cible: mock.MagicMock) -> mock.MagicMock:
+    """Réponses d'un utilisateur qui n'a rien touché : champs vides, premier choix, aucun bouton cliqué."""
+    for nom, valeur in DEFAUTS.items():
+        getattr(cible, nom).return_value = valeur
+    cible.radio.side_effect = lambda libelle, options, *a, **k: options[k.get("index", 0)]
+    cible.selectbox.side_effect = lambda libelle, options, *a, **k: options[0]
+    cible.slider.side_effect = lambda libelle, mini, maxi, valeur=None, *a, **k: valeur
+    cible.columns.side_effect = lambda n, *a, **k: [configurer(mock.MagicMock())
+                                                    for _ in range(n if isinstance(n, int) else len(n))]
+    return cible
+
+
 def faux_streamlit() -> mock.MagicMock:
-    """Chaque fonction de Streamlit est remplacée ; quelques-unes renvoient une valeur « par défaut ».
-    Les textes affichés (markdown, subheader) sont gardés dans ``faux.affiche``."""
-    faux = mock.MagicMock()
+    """Faux module Streamlit. Les textes affichés (markdown, subheader, progress) sont gardés dans ``faux.affiche``."""
+    faux = configurer(mock.MagicMock())
+    configurer(faux.sidebar)
     faux.affiche = []
-    defaut = {"text_input": "", "multiselect": [], "checkbox": False, "button": False,
-              "download_button": False, "number_input": 1, "file_uploader": None, "form_submit_button": False}
-    for cible in (faux, faux.sidebar):
-        for nom, valeur in defaut.items():
-            getattr(cible, nom).return_value = valeur
-        cible.radio.side_effect = lambda libelle, options, *a, **k: options[0]
-        cible.selectbox.side_effect = lambda libelle, options, *a, **k: options[0]
-        cible.slider.side_effect = lambda libelle, mini, maxi, valeur=None, *a, **k: valeur
-    faux.columns.side_effect = lambda n, *a, **k: [mock.MagicMock() for _ in range(n if isinstance(n, int) else len(n))]
     faux.tabs.side_effect = lambda noms: [mock.MagicMock() for _ in noms]
     faux.markdown.side_effect = lambda texte, *a, **k: faux.affiche.append(texte)
     faux.subheader.side_effect = lambda texte, *a, **k: faux.affiche.append(texte)
@@ -43,11 +50,11 @@ def faux_streamlit() -> mock.MagicMock:
 
 
 class TestApp(unittest.TestCase):
-    def lancer_app(self, dossier: str, avant=None) -> mock.MagicMock:
+    def lancer_app(self, dossier: str, avant=None, faux=None) -> mock.MagicMock:
         """Exécute app.py avec un faux Streamlit ; ``avant(base)`` prépare la base (ex. un profil)."""
         brut = Path(dossier) / "brut"
         base = Path(dossier) / "offres.db"
-        faux = faux_streamlit()
+        faux = faux or faux_streamlit()
         originale = collecter.main
 
         def main_isole(arguments):
@@ -76,8 +83,21 @@ class TestApp(unittest.TestCase):
             faux = self.lancer_app(dossier, lambda base: stockage.enregistrer_profil(
                 base, {"competences": ["Python"], "postes_vises": ["développeur"]}, "texte", "cv.txt"))
         scores = [t for t in faux.affiche if isinstance(t, str) and t.startswith("Score :")]
-        self.assertEqual(len(scores), 1)
+        self.assertEqual(len(scores), 2)                                  # classement + candidature
         self.assertIn("À développer : `Docker`", faux.affiche)
+        self.assertIn("- Docker : demandé par l'offre, absent de votre CV", "\n".join(map(str, faux.affiche)))
+
+    def test_lettre_generee_et_controlee(self):
+        with tempfile.TemporaryDirectory() as dossier:
+            exporter_json([Offre(id="jb-1", source="jobboom", titre="Développeur Python", url="https://x/1",
+                                 description="Python et Docker", date_publication="2026-12-01")],
+                          Path(dossier) / "brut" / "offres_jobboom.json")
+            faux = faux_streamlit()
+            faux.session_state = {"lettre-jb-1": "Madame, Monsieur,\n\nJ'ai 10 ans d'expérience avec Kubernetes."}
+            faux.text_area.side_effect = lambda libelle, key=None, **k: faux.session_state[key]
+            self.lancer_app(dossier, lambda base: stockage.enregistrer_profil(
+                base, {"competences": ["Python"]}, "Projet en Python : application Web.", "cv.txt"), faux=faux)
+        faux.warning.assert_any_call("Contrôle anti-invention : vérifiez ces affirmations, absentes de votre CV.")
 
     def test_app_s_execute_et_affiche_les_offres(self):
         with tempfile.TemporaryDirectory() as dossier:

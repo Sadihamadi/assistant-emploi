@@ -17,7 +17,8 @@ from pathlib import Path
 import streamlit as st
 
 import collecter
-from assistant import stockage
+from assistant import ia, stockage
+from assistant.candidature import Identite, analyser, conseils_cv, conseils_en_texte, en_docx, lettre, verifier
 from assistant.classement import classer, competences_a_developper
 from assistant.cv import Profil, analyser_cv, lire_cv
 from assistant.recherche import (EMPLOIS, NOMS_SOURCES, STAGES, TOUS, TRI_DATE, TRI_PERTINENCE, Filtres,
@@ -409,6 +410,106 @@ def onglet_classement(offres: list[dict], favoris: dict, enregistre: dict | None
                 st.link_button("Voir l'offre ↗", offre["url"], use_container_width=True)
 
 
+def choisir_offre(offres: list[dict], favoris: dict, profil: Profil) -> dict | None:
+    """Liste de choix : favoris d'abord, puis les 30 meilleures offres du classement."""
+    classement = classer(offres, profil)
+    par_id = {o["id"]: o for o in offres}
+    ids = [i for i in favoris if i in par_id] + [o["id"] for o, _ in classement[:30] if o["id"] not in favoris]
+    if not ids:
+        st.info("Aucune offre disponible.")
+        return None
+    scores = {o["id"]: c.score for o, c in classement}
+
+    def libelle(offre_id: str) -> str:
+        o = par_id[offre_id]
+        etoile = "★ " if offre_id in favoris else ""
+        return f"{etoile}{titre_affiche(o)} — {o.get('entreprise') or 'entreprise non précisée'} ({scores.get(offre_id, '?')}/100)"
+
+    choisi = st.selectbox("Offre (vos favoris ★, puis vos meilleures offres)", ids, format_func=libelle)
+    return par_id[choisi]
+
+
+def onglet_candidature(offres: list[dict], favoris: dict, enregistre: dict | None) -> None:
+    if not enregistre:
+        st.info("Enregistrez d'abord votre profil dans l'onglet « 👤 Mon CV ».")
+        return
+    profil = Profil.depuis_dict(enregistre["profil"])
+    texte_cv = enregistre.get("texte_cv") or ""
+    offre = choisir_offre(offres, favoris, profil)
+    if offre is None:
+        return
+    st.link_button("Voir l'offre originale ↗", offre["url"])
+
+    # 1. Adéquation
+    adequation = analyser(offre, profil, texte_cv)
+    corr = adequation.correspondance
+    st.subheader("1. Adéquation entre votre CV et l'offre")
+    st.progress(corr.score / 100, text=f"Score : {corr.score} / 100")
+    gauche, droite = st.columns(2)
+    with gauche:
+        st.markdown("**✅ Points forts**")
+        st.markdown("\n".join(f"- {p}" for p in adequation.points_forts) or "Aucun point fort repéré.")
+    with droite:
+        st.markdown("**🛠️ À améliorer**")
+        st.markdown("\n".join(f"- {p}" for p in adequation.a_ameliorer) or "Rien à signaler.")
+
+    # 2. Conseils pour le CV
+    st.subheader("2. Adapter votre CV à cette offre")
+    identite = Identite(nom=st.session_state.get("id_nom", ""), courriel=st.session_state.get("id_courriel", ""),
+                        telephone=st.session_state.get("id_telephone", ""), ville=st.session_state.get("id_ville", ""),
+                        feminin=st.session_state.get("id_feminin", False))
+    conseils = conseils_cv(offre, profil, texte_cv, identite, adequation)
+    for conseil in conseils:
+        st.markdown(f"**{conseil.titre}** — {conseil.detail}")
+    st.download_button("Télécharger le bilan et les conseils (Word)",
+                       en_docx(conseils_en_texte(offre, adequation, conseils), "Adapter mon CV"),
+                       file_name="conseils_cv.docx",
+                       mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+
+    # 3. Lettre de motivation
+    st.subheader("3. Lettre de motivation")
+    st.caption("Vos coordonnées servent seulement à la lettre : elles ne sont ni enregistrées ni publiées.")
+    colonnes = st.columns(2)
+    colonnes[0].text_input("Nom", key="id_nom")
+    colonnes[0].text_input("Ville", key="id_ville")
+    colonnes[1].text_input("Courriel", key="id_courriel")
+    colonnes[1].text_input("Téléphone", key="id_telephone")
+    st.checkbox("Accords au féminin (étudiante, prête, heureuse)", key="id_feminin")
+
+    cle = f"lettre-{offre['id']}"
+    boutons = st.columns(2)
+    if boutons[0].button("Rédiger la lettre (règles, hors ligne)", type="primary"):
+        st.session_state[cle] = lettre(offre, profil, texte_cv, identite)
+    if ia.disponible():
+        accord = st.checkbox("J'accepte d'envoyer mon CV et cette offre au service d'IA (Anthropic) pour améliorer "
+                             "le style de la lettre.")
+        if boutons[1].button("Améliorer le style avec l'IA", disabled=not accord):
+            depart = st.session_state.get(cle) or lettre(offre, profil, texte_cv, identite)
+            with st.spinner("Rédaction par l'IA…"):
+                try:
+                    st.session_state[cle] = ia.rediger_lettre(offre, profil, texte_cv, depart)
+                except ia.IAIndisponible as erreur:
+                    st.error(f"IA indisponible : {erreur}. La lettre par règles reste utilisable.")
+    else:
+        boutons[1].caption("IA facultative : ajoutez une clé ANTHROPIC_API_KEY dans le fichier .env pour l'activer.")
+
+    if cle not in st.session_state:
+        return
+    texte = st.text_area("Votre lettre (modifiable)", key=cle, height=480)
+    problemes = verifier(texte, profil, texte_cv)
+    if problemes:
+        st.warning("Contrôle anti-invention : vérifiez ces affirmations, absentes de votre CV.")
+        for probleme in problemes:
+            st.markdown(f"- {probleme}")
+    else:
+        st.success("Contrôle anti-invention : aucune compétence, durée d'expérience ou diplôme absent de votre CV.")
+    telechargements = st.columns(2)
+    telechargements[0].download_button("Télécharger la lettre (Word)", en_docx(texte), file_name="lettre.docx",
+                                       mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+    telechargements[1].download_button("Télécharger la lettre (texte)", texte.encode("utf-8"), file_name="lettre.txt",
+                                       mime="text/plain")
+
+
 # --- Page --------------------------------------------------------------------------------------------
 
 def main() -> None:
@@ -422,7 +523,8 @@ def main() -> None:
     filtres = barre_laterale(offres)
     zone_actualisation()
 
-    onglets = st.tabs(["🔎 Offres", "👤 Mon CV", "🎯 Classement", f"⭐ Favoris ({len(favoris)})", "📊 Collecte"])
+    onglets = st.tabs(["🔎 Offres", "👤 Mon CV", "🎯 Classement", "✍️ Candidature", f"⭐ Favoris ({len(favoris)})",
+                       "📊 Collecte"])
     with onglets[0]:
         onglet_offres(offres, favoris, filtres)
     with onglets[1]:
@@ -430,8 +532,10 @@ def main() -> None:
     with onglets[2]:
         onglet_classement(offres, favoris, profil)
     with onglets[3]:
-        onglet_favoris(offres, favoris)
+        onglet_candidature(offres, favoris, profil)
     with onglets[4]:
+        onglet_favoris(offres, favoris)
+    with onglets[5]:
         onglet_collecte(derniere, historique)
 
 

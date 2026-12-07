@@ -4,7 +4,7 @@ Application locale qui accompagne un étudiant en informatique dans sa recherche
 
 Projet de session du cours 420-SV2-OQ (Développement de services d'échanges de données), Collège O'Sullivan de Québec, automne 2026. Il est construit à partir des acquis du projet collaboratif [`jobs-insights`](https://github.com/chergreg/jobs-insights).
 
-> **État :** en développement (collecte, traitement, recherche, analyse du CV et classement prêts). Voir le [plan du projet](docs/plan.md) pour l'avancement étape par étape.
+> **État :** fonctionnalités complètes (collecte, traitement, recherche, analyse du CV, aide à la candidature) ; validation avec un cas réel en cours. Voir le [plan du projet](docs/plan.md) pour l'avancement étape par étape.
 
 ## Fonctionnalités prévues
 
@@ -43,6 +43,7 @@ L'application s'ouvre dans le navigateur (http://localhost:8501). Au premier lan
 | 🔎 Offres | Liste des offres (20 par page), chiffres clés, détails, lien vers l'offre d'origine, bouton favori |
 | 👤 Mon CV | Import du CV (PDF, Word, texte), profil détecté et modifiable, préférences de recherche |
 | 🎯 Classement | Offres classées selon le profil, score sur 100 expliqué, compétences à développer |
+| ✍️ Candidature | Pour une offre : adéquation, conseils pour adapter le CV, lettre de motivation, contrôle anti-invention, export Word |
 | ⭐ Favoris | Offres sélectionnées, note personnelle pour chacune, export CSV pour Excel |
 | 📊 Collecte | État de chaque source à la dernière collecte, historique (nouvelles, disparues…) |
 
@@ -77,6 +78,22 @@ L'application s'ouvre dans le navigateur (http://localhost:8501). Au premier lan
 - **Compétences à développer :** les compétences absentes du CV les plus demandées parmi vos 20 meilleures offres.
 
 **Confidentialité :** le CV et le profil restent dans la base locale (`donnees/offres.db`, exclue du dépôt). Le bouton « Effacer mon CV » les supprime. Le seul CV publié est un exemple **fictif** : `docs/exemples/cv_exemple.txt`.
+
+### Aide à la candidature
+
+Dans **✍️ Candidature**, choisissez une offre (vos favoris d'abord, puis vos meilleures offres).
+
+1. **Adéquation :** points forts (compétences demandées et présentes dans le CV, avec ou sans exemple concret) et points à améliorer (compétences absentes, compétences seulement listées, alertes).
+2. **Adapter le CV :** une phrase d'accroche faite de faits du CV, l'ordre des compétences, les projets à mettre en avant. Pour chaque compétence absente : l'ajouter seulement si vous l'avez vraiment utilisée. Le tout est téléchargeable en Word.
+3. **Lettre de motivation :**
+   - **par règles, hors ligne :** construite uniquement avec les faits du CV et de l'offre. Une compétence demandée mais absente du CV est présentée comme « à apprendre », jamais comme acquise ;
+   - **avec l'IA (facultatif) :** si une clé `ANTHROPIC_API_KEY` est dans `.env`, l'IA réécrit la lettre pour un style plus naturel. Il faut cocher votre accord avant chaque envoi : le CV et l'offre sont transmis au service ;
+   - la lettre reste modifiable, et se télécharge en Word ou en texte.
+
+**Contrôle anti-invention** (`candidature.verifier`), appliqué à toute lettre, qu'elle vienne des règles, de l'IA ou de vos modifications :
+- une compétence revendiquée qui n'est pas dans le CV (« je n'ai pas encore utilisé X » reste permis) ;
+- un nombre d'années d'expérience que le CV ne donne pas ;
+- un diplôme absent du CV.
 
 ### Collecter les offres (actualisation)
 
@@ -176,3 +193,4 @@ python -m unittest discover -s tests -t . -v
 | Historique (nouvelles et disparues) | Idée de Kandet et de Mamadou | Dans SQLite ; « disparue » seulement si la source a répondu |
 | Interface de recherche | Idée des pages HTML de Kandet, Mamadou et Elvira | Application Streamlit ; filtres testés hors ligne dans `assistant/recherche.py` |
 | Analyse du CV et score | Idée de l'analyse de CV de Kandet et de Mamadou | Score par critères écrit pour ce projet ; critère inconnu = moitié des points |
+| Lettre et conseils CV | Idée de l'aide à la candidature de Kandet et de Mamadou (piste 4 du projet) | Lettre par règles, IA facultative avec accord, contrôle anti-invention écrit pour ce projet |
