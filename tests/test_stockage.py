@@ -115,6 +115,16 @@ class TestStockage(unittest.TestCase):
         stockage.enregistrer(self.base, [offre(1, doublons=["jb-2"])], {"jobboom"}, J2)
         self.assertEqual(stockage.favoris(self.base), {"jb-1": "ma note"})       # favori reporté, pas perdu
 
+    def test_profil(self):
+        self.assertIsNone(stockage.lire_profil(self.base))
+        stockage.enregistrer_profil(self.base, {"competences": ["Python"]}, "texte du CV", "cv.pdf")
+        stockage.enregistrer_profil(self.base, {"competences": ["Python", "SQL"]})       # sans nouveau CV
+        lu = stockage.lire_profil(self.base)
+        self.assertEqual(lu["profil"], {"competences": ["Python", "SQL"]})
+        self.assertEqual((lu["texte_cv"], lu["nom_fichier"]), ("texte du CV", "cv.pdf"))  # CV gardé
+        stockage.effacer_profil(self.base)
+        self.assertIsNone(stockage.lire_profil(self.base))
+
     def test_export_json(self):
         stockage.enregistrer(self.base, [offre(1), offre(2, source="remotive")], {"jobboom", "remotive"}, J1)
         with tempfile.TemporaryDirectory() as dossier:

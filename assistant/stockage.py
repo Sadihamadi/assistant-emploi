@@ -69,6 +69,15 @@ CREATE TABLE IF NOT EXISTS collectes (
     rapport       TEXT
 );
 
+-- Profil du candidat (une seule ligne) : jamais publié, la base est exclue du dépôt.
+CREATE TABLE IF NOT EXISTS profil (
+    id          INTEGER PRIMARY KEY CHECK (id = 1),
+    profil      TEXT NOT NULL,
+    texte_cv    TEXT,
+    nom_fichier TEXT,
+    modifie_le  TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS favoris (
     offre_id  TEXT PRIMARY KEY REFERENCES offres(id),
     ajoute_le TEXT NOT NULL,
@@ -250,3 +259,34 @@ def historique(connexion: sqlite3.Connection, limite: int = 20) -> list[dict]:
     for ligne in lignes:
         ligne["sources_ok"] = json.loads(ligne["sources_ok"])
     return lignes
+
+
+# --- Profil (CV analysé et préférences) -------------------------------------------------------------
+
+def enregistrer_profil(connexion: sqlite3.Connection, profil: dict, texte_cv: str | None = None,
+                       nom_fichier: str | None = None) -> None:
+    """Remplace le profil. Sans nouveau CV (``texte_cv`` absent), le texte du CV déjà importé est gardé."""
+    with connexion:
+        connexion.execute(
+            "INSERT INTO profil (id, profil, texte_cv, nom_fichier, modifie_le) VALUES (1, ?, ?, ?, ?)"
+            " ON CONFLICT(id) DO UPDATE SET profil = excluded.profil,"
+            " texte_cv = COALESCE(excluded.texte_cv, texte_cv),"
+            " nom_fichier = COALESCE(excluded.nom_fichier, nom_fichier), modifie_le = excluded.modifie_le",
+            (json.dumps(profil, ensure_ascii=False), texte_cv, nom_fichier, maintenant()))
+
+
+def lire_profil(connexion: sqlite3.Connection) -> dict | None:
+    """``{"profil": {...}, "texte_cv": ..., "nom_fichier": ..., "modifie_le": ...}`` ou ``None``."""
+    ligne = connexion.execute("SELECT * FROM profil WHERE id = 1").fetchone()
+    if ligne is None:
+        return None
+    donnees = dict(ligne)
+    donnees["profil"] = json.loads(donnees["profil"])
+    del donnees["id"]
+    return donnees
+
+
+def effacer_profil(connexion: sqlite3.Connection) -> None:
+    """Supprime le profil et le texte du CV de la base (bouton « Effacer mon CV » de l'application)."""
+    with connexion:
+        connexion.execute("DELETE FROM profil")

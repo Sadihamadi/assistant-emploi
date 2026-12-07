@@ -31,6 +31,13 @@ class TestCompetences(unittest.TestCase):
         texte = "Gestion Active Directory, Office 365, postes Windows 11 et réseau TCP/IP."
         self.assertEqual(detecter_competences(texte), ["Active Directory", "Microsoft 365", "TCP/IP", "Windows"])
 
+    def test_competences_de_cv_etudiant(self):
+        texte = "Projet Android en Kotlin, scripts PowerShell et Bash, suivi Jira, maquettes Figma, SQL Server, Excel."
+        self.assertEqual(detecter_competences(texte),
+                         ["Android", "Bash", "Excel", "Figma", "Jira", "Kotlin", "PowerShell", "SQL", "SQL Server"])
+        self.assertEqual(detecter_competences("Conception d'une API REST en Laravel"), ["API REST", "Laravel"])
+        self.assertEqual(detecter_competences("Excellent sens de l'organisation, très swiftement"), [])
+
     def test_agile_avec_contexte_seulement(self):
         self.assertEqual(detecter_competences("Connaissance des méthodologies AGILE"), ["Agile"])
         self.assertEqual(detecter_competences("Une personne agile et polyvalente"), [])

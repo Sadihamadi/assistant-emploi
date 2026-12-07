@@ -1,0 +1,30 @@
+CAMILLE EXEMPLE
+Candidate FICTIVE — CV d'exemple pour tester l'application (aucune donnée réelle)
+Québec (QC) · camille.exemple@exemple.ca
+
+PROFIL
+Étudiante finissante en Techniques de l'informatique, à la recherche d'un stage en développement
+d'applications ou en soutien informatique. Bilingue (français et anglais).
+
+FORMATION
+DEC en Techniques de l'informatique — Cégep Exemple, Québec (2024 - déc. 2026)
+Diplôme d'études secondaires (DES) — École secondaire Exemple (2024)
+
+COMPÉTENCES TECHNIQUES
+Langages : Python, JavaScript, Java, SQL, HTML, CSS
+Cadriciels : Django, React
+Bases de données : MySQL, PostgreSQL
+Outils : Git, GitHub, Docker, Linux, Windows, Jira
+
+PROJETS
+Plateforme de séries (cours de développement Web) : site en HTML, CSS et JavaScript, 5 pages.
+Assistant de recherche d'emploi (projet de session) : collecte d'offres en Python, base SQLite,
+interface Streamlit, tests unitaires.
+Application de réservation (cours d'applications mobiles) : prototype en Java.
+
+EXPÉRIENCE
+Commis au soutien technique (emploi étudiant, été 2025) — Entreprise Exemple
+Installation de postes Windows, aide aux utilisateurs, création de comptes, documentation.
+
+LANGUES
+Français (langue maternelle), anglais (intermédiaire avancé).
