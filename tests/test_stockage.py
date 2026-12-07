@@ -84,12 +84,36 @@ class TestStockage(unittest.TestCase):
         self.assertEqual((derniere["date"], derniere["sources_ok"], derniere["nouvelles"]), (J1, ["jobboom"], 1))
         self.assertEqual(derniere["rapport"], {"total": 1})
 
+    def test_historique(self):
+        stockage.enregistrer(self.base, [offre(1)], {"jobboom"}, J1)
+        stockage.enregistrer(self.base, [offre(2)], {"jobboom"}, J2)
+        lignes = stockage.historique(self.base)
+        self.assertEqual([(l["date"], l["nouvelles"], l["disparues"]) for l in lignes], [(J2, 1, 1), (J1, 1, 0)])
+        self.assertEqual(lignes[0]["sources_ok"], ["jobboom"])
+
     def test_transaction_annulee_en_cas_d_erreur(self):
         stockage.enregistrer(self.base, [offre(1)], {"jobboom"}, J1)
         with self.assertRaises(Exception):
             stockage.enregistrer(self.base, [offre(2), Offre(id="x", source="jobboom", titre=None, url="u")],
                                  {"jobboom"}, J2)
         self.assertEqual([o["id"] for o in stockage.lister(self.base)], ["jb-1"])   # jb-2 non ajoutée
+
+    def test_favoris(self):
+        stockage.enregistrer(self.base, [offre(1), offre(2)], {"jobboom"}, J1)
+        stockage.ajouter_favori(self.base, "jb-1", "  Postuler avant vendredi ")
+        stockage.ajouter_favori(self.base, "jb-2")
+        stockage.ajouter_favori(self.base, "jb-2", "relancer")                   # mise à jour de la note
+        self.assertEqual(stockage.favoris(self.base), {"jb-1": "Postuler avant vendredi", "jb-2": "relancer"})
+        stockage.retirer_favori(self.base, "jb-1")
+        self.assertEqual(list(stockage.favoris(self.base)), ["jb-2"])
+        with self.assertRaises(KeyError):
+            stockage.ajouter_favori(self.base, "inconnue")
+
+    def test_favori_d_une_offre_devenue_doublon(self):
+        stockage.enregistrer(self.base, [offre(1), offre(2)], {"jobboom"}, J1)
+        stockage.ajouter_favori(self.base, "jb-2", "ma note")
+        stockage.enregistrer(self.base, [offre(1, doublons=["jb-2"])], {"jobboom"}, J2)
+        self.assertEqual(stockage.favoris(self.base), {"jb-1": "ma note"})       # favori reporté, pas perdu
 
     def test_export_json(self):
         stockage.enregistrer(self.base, [offre(1), offre(2, source="remotive")], {"jobboom", "remotive"}, J1)

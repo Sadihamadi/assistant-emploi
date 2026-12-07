@@ -137,7 +137,12 @@ def enregistrer(connexion: sqlite3.Connection, offres: list[Offre], sources_ok: 
         for offre in offres:
             # Une offre fusionnée dans une autre (doublon) n'a plus sa propre ligne.
             for ancien in offre.doublons:
-                connexion.execute("DELETE FROM offres WHERE id = ? AND id != ?", (ancien, offre.id))
+                if ancien == offre.id:
+                    continue
+                connexion.execute("DELETE FROM offres WHERE id = ?", (ancien,))
+                # Le favori d'une offre devenue doublon passe à l'offre qui la remplace.
+                connexion.execute("UPDATE OR IGNORE favoris SET offre_id = ? WHERE offre_id = ?", (offre.id, ancien))
+                connexion.execute("DELETE FROM favoris WHERE offre_id = ?", (ancien,))
             existante = connexion.execute("SELECT active FROM offres WHERE id = ?", (offre.id,)).fetchone()
             valeurs = {nom: _valeur_sql(nom, getattr(offre, nom)) for nom in COLONNES}
             if existante is None:
@@ -212,3 +217,36 @@ def exporter_json(connexion: sqlite3.Connection, chemin: str | Path) -> Path:
     chemin.parent.mkdir(parents=True, exist_ok=True)
     chemin.write_text(json.dumps(document, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return chemin
+
+
+# --- Favoris (offres sélectionnées par l'utilisateur) -------------------------------------------
+
+def favoris(connexion: sqlite3.Connection) -> dict[str, str | None]:
+    """Offres en favori → note personnelle (``None`` si aucune)."""
+    return {l["offre_id"]: l["note"] for l in connexion.execute("SELECT offre_id, note FROM favoris")}
+
+
+def ajouter_favori(connexion: sqlite3.Connection, offre_id: str, note: str | None = None) -> None:
+    """Ajoute l'offre aux favoris (ou met sa note à jour). Une offre inconnue est refusée."""
+    if connexion.execute("SELECT 1 FROM offres WHERE id = ?", (offre_id,)).fetchone() is None:
+        raise KeyError(f"offre inconnue : {offre_id}")
+    with connexion:
+        connexion.execute(
+            "INSERT INTO favoris (offre_id, ajoute_le, note) VALUES (?, ?, ?)"
+            " ON CONFLICT(offre_id) DO UPDATE SET note = excluded.note",
+            (offre_id, maintenant(), (note or "").strip() or None))
+
+
+def retirer_favori(connexion: sqlite3.Connection, offre_id: str) -> None:
+    with connexion:
+        connexion.execute("DELETE FROM favoris WHERE offre_id = ?", (offre_id,))
+
+
+def historique(connexion: sqlite3.Connection, limite: int = 20) -> list[dict]:
+    """Dernières collectes, de la plus récente à la plus ancienne (sans le rapport détaillé)."""
+    requete = ("SELECT date, sources_ok, recues, nouvelles, mises_a_jour, reactivees, disparues"
+               " FROM collectes ORDER BY id DESC LIMIT ?")
+    lignes = [dict(l) for l in connexion.execute(requete, (limite,))]
+    for ligne in lignes:
+        ligne["sources_ok"] = json.loads(ligne["sources_ok"])
+    return lignes
