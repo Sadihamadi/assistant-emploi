@@ -1,0 +1,8 @@
+# Configuration de Streamlit pour l'application (publiée : aucun secret ici).
+[client]
+# Masque le bouton « Deploy » (en anglais, inutile pour une application locale).
+toolbarMode = "minimal"
+
+[browser]
+# Pas d'envoi de statistiques d'utilisation à Streamlit.
+gatherUsageStats = false

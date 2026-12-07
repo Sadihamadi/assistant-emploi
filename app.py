@@ -120,9 +120,11 @@ def barre_laterale(offres: list[dict]) -> Filtres:
     mots = st.sidebar.text_input("Mots-clés", placeholder="ex. python, support, développeur")
     type_offre = st.sidebar.radio("Type", [TOUS, STAGES, EMPLOIS], horizontal=True)
     lieu = st.sidebar.text_input("Lieu contient", placeholder="ex. Québec, Lévis, Télétravail")
-    sources = st.sidebar.multiselect("Sources", choix["sources"], format_func=lambda s: NOMS_SOURCES.get(s, s))
-    modalites = st.sidebar.multiselect("Modalité", choix["modalites"])
-    competences = st.sidebar.multiselect("Compétences (toutes requises)", choix["competences"])
+    sources = st.sidebar.multiselect("Sources", choix["sources"], format_func=lambda s: NOMS_SOURCES.get(s, s),
+                                     placeholder="Toutes les sources")
+    modalites = st.sidebar.multiselect("Modalité", choix["modalites"], placeholder="Toutes les modalités")
+    competences = st.sidebar.multiselect("Compétences (toutes requises)", choix["competences"],
+                                         placeholder="Choisir des compétences")
     periode = st.sidebar.selectbox("Publiées depuis", ["Toutes", "7 jours", "30 jours", "60 jours"])
     tri = st.sidebar.radio("Trier par", [TRI_DATE, TRI_PERTINENCE])
     with st.sidebar.expander("Options d'affichage"):
@@ -155,6 +157,12 @@ def zone_actualisation() -> None:
 
 # --- Affichage d'une offre -------------------------------------------------------------------------
 
+def titre_affiche(offre: dict) -> str:
+    """Première lettre en majuscule (le Guichet-Emplois écrit « architecte de systèmes… »)."""
+    titre = offre["titre"]
+    return titre[:1].upper() + titre[1:]
+
+
 def ligne_infos(offre: dict) -> str:
     morceaux = [offre.get("entreprise") or "Entreprise non précisée", offre.get("lieu") or "Lieu non précisé",
                 NOMS_SOURCES.get(offre["source"], offre["source"]), anciennete_texte(offre.get("date_publication"))]
@@ -185,7 +193,7 @@ def afficher_offre(offre: dict, est_favori: bool, prefixe: str) -> None:
     with st.container(border=True):
         gauche, droite = st.columns([5, 1])
         with gauche:
-            st.markdown(f"**{offre['titre']}**")
+            st.markdown(f"**{titre_affiche(offre)}**")
             st.caption(ligne_infos(offre))
             marques = etiquettes(offre)
             if marques:
@@ -333,10 +341,12 @@ def onglet_cv(enregistre: dict | None) -> None:
         options = sorted(set(COMPETENCES_CONNUES) | set(profil.competences), key=str.casefold)
         reconnues = [c for c in profil.competences if c in COMPETENCES_CONNUES]
         autres_existantes = [c for c in profil.competences if c not in COMPETENCES_CONNUES]
-        competences = st.multiselect("Compétences (retirez une erreur, ajoutez un oubli)", options, default=reconnues)
+        competences = st.multiselect("Compétences (retirez une erreur, ajoutez un oubli)", options, default=reconnues,
+                                     placeholder="Choisir des compétences")
         autres = st.text_input("Autres compétences, séparées par des virgules", ", ".join(autres_existantes),
                                help="Une compétence hors de la liste compte si elle est écrite dans l'offre.")
-        langues = st.multiselect("Langues", ["Français", "Anglais", "Espagnol"], default=profil.langues)
+        langues = st.multiselect("Langues", ["Français", "Anglais", "Espagnol"], default=profil.langues,
+                                 placeholder="Choisir des langues")
         st.caption("Formation repérée : " + (", ".join(profil.formations) or "aucune"))
         st.subheader("Ce que vous cherchez (jamais déduit du CV)")
         postes = st.text_input("Postes visés, séparés par des virgules", ", ".join(profil.postes_vises),
@@ -381,7 +391,7 @@ def onglet_classement(offres: list[dict], favoris: dict, enregistre: dict | None
         with st.container(border=True):
             gauche, droite = st.columns([5, 1])
             with gauche:
-                st.markdown(f"**{offre['titre']}**")
+                st.markdown(f"**{titre_affiche(offre)}**")
                 st.caption(ligne_infos(offre))
                 st.progress(corr.score / 100, text=f"Score : {corr.score} / 100"
                             + ("" if corr.fiable else " (fiabilité faible : compétences de l'offre inconnues)"))
