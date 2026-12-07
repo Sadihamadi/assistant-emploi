@@ -73,7 +73,7 @@ def est_offre_ti(offre: Offre) -> tuple[bool, str]:
         return True, SOURCES_DEJA_TI[offre.source]
     titre = sans_accents(offre.titre or "").replace("’", "'")
     if FAUX_AMIS.search(titre):
-        return False, "titre d'un métier d'ingénierie hors informatique"
+        return False, "titre d'un autre métier (vente, ingénierie, réseaux sociaux)"
     trouve = METIERS_TI.search(titre)
     if trouve:
         return True, f"titre : « {trouve.group(0)} »"
