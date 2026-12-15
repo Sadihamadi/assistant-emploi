@@ -1,0 +1,29 @@
+DANIEL FICTIF
+Candidat FICTIF — profil de test de l'application (aucune donnée réelle)
+Québec (QC) · daniel.fictif@exemple.ca
+
+PROFIL
+Finissant en Techniques de l'informatique, à la recherche d'un stage en développement Web à Québec.
+Trilingue : français, anglais et espagnol.
+
+FORMATION
+DEC en Techniques de l'informatique — Collège Exemple, Québec (2024 - mai 2027)
+
+COMPÉTENCES TECHNIQUES
+Langages : Python, JavaScript, PHP, SQL, HTML, CSS
+Cadriciels : Django, React, Laravel
+Outils : Git, GitHub, Docker, Figma
+
+PROJETS
+Plateforme de réservation de salles (cours de développement Web) : site en PHP avec Laravel et MySQL,
+gestion des comptes et des réservations.
+Tableau de bord des offres d'emploi (projet de session) : collecte d'offres en Python, interface React,
+API REST en Django, tests unitaires.
+Jeu de roulette (cours d'applications Web transactionnelles) : HTML, CSS et JavaScript.
+
+EXPÉRIENCE
+Commis d'entrepôt (emploi d'été 2025) — Entrepôt Exemple, Québec
+Préparation des commandes, contrôle de l'inventaire, travail d'équipe sous pression.
+
+LANGUES
+Français (langue maternelle), anglais (avancé), espagnol (intermédiaire).

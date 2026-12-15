@@ -4,7 +4,7 @@ Application locale qui accompagne un étudiant en informatique dans sa recherche
 
 Projet de session du cours 420-SV2-OQ (Développement de services d'échanges de données), Collège O'Sullivan de Québec, automne 2026. Il est construit à partir des acquis du projet collaboratif [`jobs-insights`](https://github.com/chergreg/jobs-insights).
 
-> **État :** fonctionnalités complètes (collecte, traitement, recherche, analyse du CV, aide à la candidature) ; validation avec un cas réel en cours. Voir le [plan du projet](docs/plan.md) pour l'avancement étape par étape.
+> **État :** fonctionnalités complètes (collecte, traitement, recherche, analyse du CV, aide à la candidature) et validées avec trois profils fictifs : voir le [bilan de validation](docs/validation.md). Voir le [plan du projet](docs/plan.md) pour l'avancement étape par étape.
 
 ## Fonctionnalités prévues
 
@@ -71,6 +71,8 @@ L'application s'ouvre dans le navigateur (http://localhost:8501). Au premier lan
 | Stage ou emploi | 10 | L'offre correspond au type recherché |
 | Lieu | 10 | Un des lieux choisis, ou télétravail accepté |
 | Récence | 10 | Moins de 30 jours : 10 ; moins de 60 jours : 5 |
+
+La part des compétences est calculée sur au moins 3 compétences : une seule compétence commune ne suffit pas à juger une offre.
 
 - **Critère inconnu = moitié des points.** Par exemple, une offre sans description a des compétences inconnues : 25 points sur 50, et la mention « fiabilité faible ».
 - **Critère sans objet = retiré du calcul.** Par exemple, si vous n'avez indiqué aucun lieu.
@@ -171,6 +173,12 @@ Hors ligne, sans aucun appel réseau, depuis la racine du projet :
 ```bash
 python -m unittest discover -s tests -t . -v
 ```
+
+## Validation
+
+L'application a été testée de bout en bout avec **trois candidats fictifs**, aux profils différents (développement Web, soutien informatique, données), sur les 55 offres TI réelles de la collecte du 30 novembre 2026. Ce test a permis de corriger 4 problèmes (score, lettre, fiabilité, explication du filtre), chacun couvert par un test.
+
+Détails, résultats et limites : [`docs/validation.md`](docs/validation.md).
 
 ## Confidentialité
 

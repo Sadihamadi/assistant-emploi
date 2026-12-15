@@ -1,0 +1,26 @@
+EMMANUELLA FICTIVE
+Candidate FICTIVE — profil de test de l'application (aucune donnée réelle)
+Montréal (QC) · emmanuella.fictive@exemple.ca
+
+PROFIL
+Technicienne en soutien informatique, à la recherche d'un emploi à temps plein à Montréal.
+Bilingue (français et anglais), espagnol courant.
+
+FORMATION
+AEC en soutien informatique et réseaux — Cégep Exemple, Montréal (2025 - 2026)
+
+COMPÉTENCES TECHNIQUES
+Systèmes : Windows, Linux
+Outils : Active Directory, Microsoft 365, PowerShell, Jira
+Réseaux : TCP/IP, configuration de postes et d'imprimantes réseau
+
+EXPÉRIENCE
+Stagiaire en soutien technique (stage de fin d'AEC, printemps 2026) — Organisme Exemple, Montréal
+Soutien de niveau 1 pour 150 employés : création de comptes dans Active Directory, installation de
+postes Windows, migration des boîtes courriel vers Microsoft 365.
+Scripts PowerShell pour automatiser la création des comptes, suivi des billets dans Jira.
+Caissière (2023 - 2025) — Épicerie Exemple, Montréal
+Service à la clientèle en français, en anglais et en espagnol.
+
+LANGUES
+Français (langue maternelle), anglais (courant), espagnol (courant).

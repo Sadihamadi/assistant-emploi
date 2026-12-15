@@ -1,0 +1,29 @@
+KEVIN FICTIF
+Candidat FICTIF — profil de test de l'application (aucune donnée réelle)
+Gatineau (QC) · kevin.fictif@exemple.ca
+
+PROFIL
+Étudiant en 2e année d'informatique, à la recherche d'un stage d'été en analyse de données,
+à Ottawa ou en télétravail.
+
+FORMATION
+Baccalauréat en informatique — Université Exemple, Gatineau (2025 - 2028, en cours)
+DEC en sciences de la nature — Cégep Exemple, Gatineau (2023 - 2025)
+
+COMPÉTENCES TECHNIQUES
+Langages : Python, SQL
+Données : Power BI, Excel, PostgreSQL
+Infonuagique : Azure (cours d'introduction)
+Outils : Git, Linux
+
+PROJETS
+Analyse des déplacements à vélo (cours de science des données) : nettoyage des données en Python,
+base PostgreSQL, tableau de bord Power BI.
+Rapport de ventes automatisé (projet personnel) : requêtes SQL et graphiques dans Excel.
+
+EXPÉRIENCE
+Moniteur de camp de jour (étés 2023 et 2024) — Ville Exemple, Gatineau
+Animation d'un groupe de 15 enfants, gestion des horaires et des présences.
+
+LANGUES
+Français (langue maternelle), anglais (avancé), espagnol (notions).

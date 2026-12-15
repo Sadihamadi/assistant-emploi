@@ -4,7 +4,7 @@ Le score est une somme de points, sans boîte noire :
 
 | Critère | Points | Comment |
 | --- | :-: | --- |
-| Compétences | 50 | Part des compétences de l'offre que le CV possède |
+| Compétences | 50 | Part des compétences de l'offre que le CV possède (calculée sur au moins 3) |
 | Poste visé | 20 | Un des postes visés apparaît dans le titre |
 | Type (stage / emploi) | 10 | L'offre correspond au type recherché |
 | Lieu | 10 | Un des lieux choisis, ou télétravail accepté |
@@ -30,6 +30,9 @@ from assistant.recherche import EMPLOIS, STAGES, est_un_stage
 from assistant.traitement.nettoyage import age_jours
 
 POINTS = {"competences": 50, "poste": 20, "type": 10, "lieu": 10, "recence": 10}
+# Une ou deux compétences repérées ne suffisent pas à juger une offre : la part est calculée sur au moins 3.
+# (Validation du 2026-12-15 : une offre où seule « Excel » était repérée obtenait 50 / 50.)
+MIN_COMPETENCES = 3
 DEMANDE_ANGLAIS = re.compile(r"\b(?:bilingue|bilingual|anglais|english)\b")
 NIVEAU_AVANCE = re.compile(r"\b(?:senior|sr|lead|principal\w*|directeu\w*|director|chef|head|architecte|niveau\s*[23])\b")
 
@@ -75,9 +78,10 @@ def correspondance(offre: dict, profil: Profil, aujourd_hui=None) -> Corresponda
     communes += ajoutees
     total = len(demandees) + len(ajoutees)
     if total:
-        points["competences"] = round(POINTS["competences"] * len(communes) / total)
+        points["competences"] = round(POINTS["competences"] * len(communes) / max(total, MIN_COMPETENCES))
         raisons.append(f"Compétences : {len(communes)} sur {total} en commun"
-                       + (f" ({', '.join(communes)})" if communes else ""))
+                       + (f" ({', '.join(communes)})" if communes else "")
+                       + (f" ; peu de compétences repérées, calcul sur {MIN_COMPETENCES}" if total < MIN_COMPETENCES else ""))
     else:
         points["competences"] = None
         raisons.append("Compétences de l'offre inconnues (description non collectée ou trop vague)")

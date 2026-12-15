@@ -387,6 +387,12 @@ def onglet_classement(offres: list[dict], favoris: dict, enregistre: dict | None
     if a_developper:
         st.markdown("**Compétences demandées par vos 20 meilleures offres, absentes de votre CV** : "
                     + ", ".join(f"{nom} ({n})" for nom, n in a_developper))
+    if st.checkbox("Seulement les offres fiables (compétences de l'offre connues)",
+                   help="Les offres sans description ont un score moins sûr : critère « compétences » inconnu."):
+        classement = [(o, c) for o, c in classement if c.fiable]
+    if not classement:
+        st.info("Aucune offre fiable : ouvrez plus de fiches lors de la collecte (barre latérale).")
+        return
     nombre = st.slider("Nombre d'offres affichées", 5, max(5, len(classement)), min(20, max(5, len(classement))))
     for offre, corr in classement[:nombre]:
         with st.container(border=True):

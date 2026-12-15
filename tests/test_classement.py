@@ -39,17 +39,23 @@ class TestCorrespondance(unittest.TestCase):
         self.assertFalse(c.fiable)
 
     def test_critere_sans_objet_retire(self):
-        profil = Profil(competences=["Python"], accepte_teletravail=False)        # ni poste, ni lieu, ni type
-        c = correspondance(offre(competences=["Python"]), profil, AUJOURD_HUI)
+        profil = Profil(competences=["Python", "SQL", "Git"], accepte_teletravail=False)   # ni poste, ni lieu, ni type
+        c = correspondance(offre(competences=["Python", "SQL", "Git"]), profil, AUJOURD_HUI)
         self.assertEqual(set(c.points), {"competences", "recence"})
         self.assertEqual(c.score, 100)
 
     def test_competence_ajoutee_a_la_main_trouvee_dans_le_texte(self):
-        profil = Profil(competences=["Python", "Salesforce"])
-        c = correspondance(offre(competences=["Python"], description="Intégration avec Salesforce."), profil,
+        profil = Profil(competences=["Python", "SQL", "Salesforce"])
+        c = correspondance(offre(competences=["Python", "SQL"], description="Intégration avec Salesforce."), profil,
                            AUJOURD_HUI)
-        self.assertEqual(c.communes, ["Python", "Salesforce"])
+        self.assertEqual(c.communes, ["Python", "SQL", "Salesforce"])
         self.assertEqual(c.points["competences"], POINTS["competences"])
+
+    def test_une_seule_competence_ne_suffit_pas(self):
+        """Validation du 2026-12-15 : « Remote Office Assistant » avec seulement Excel obtenait 50 / 50."""
+        c = correspondance(offre(competences=["Excel"]), Profil(competences=["Excel"]), AUJOURD_HUI)
+        self.assertEqual(c.points["competences"], 17)                         # 1 sur 3, pas 1 sur 1
+        self.assertIn("calcul sur 3", c.raisons[0])
 
     def test_type_stage_ou_emploi(self):
         stage = offre(titre="Stagiaire développeur", statut_stage="confirmed_stage")
@@ -90,7 +96,7 @@ class TestClasser(unittest.TestCase):
         self.assertEqual([o["id"] for o, _ in classement], ["parfaite", "moyenne", "inconnue"])
 
     def test_a_score_egal_l_offre_fiable_d_abord(self):
-        fiable = offre(id="fiable", competences=["Python", "Azure"], date_publication="2026-12-01")
+        fiable = offre(id="fiable", competences=["Python", "SQL", "Azure", "Docker"], date_publication="2026-12-01")
         vague = offre(id="vague", titre="Développeur logiciel", competences=[], date_publication="2026-12-06")
         self.assertEqual(correspondance(fiable, PROFIL, AUJOURD_HUI).score,
                          correspondance(vague, PROFIL, AUJOURD_HUI).score)

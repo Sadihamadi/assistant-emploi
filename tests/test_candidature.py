@@ -90,6 +90,14 @@ class TestLettre(unittest.TestCase):
         self.assertIn("heureux de vous rencontrer", masculin)
         self.assertIn("Le 7 décembre 2026", masculin)                # sans ville : pas de lieu inventé
 
+    def test_etudiant_seulement_si_le_cv_le_dit(self):
+        """Validation du 2026-12-15 : une diplômée d'AEC était présentée comme « étudiante »."""
+        diplomee = "AEC en soutien informatique (2025 - 2026). Technicienne en soutien, Windows et Active Directory."
+        texte = lettre(offre(), analyser_cv(diplomee), diplomee, IDENTITE, AUJOURD_HUI)
+        self.assertNotIn("Étudiante", texte)
+        self.assertIn("Je vous présente ma candidature au poste d'analyste en informatique", texte)
+        self.assertIn("Étudiante en informatique", self.lettre)                  # CV d'exemple : « Étudiante finissante »
+
     def test_stage_et_premier_du_mois(self):
         texte = lettre(offre(titre="Stagiaire développeur", statut_stage="confirmed_stage"), PROFIL, TEXTE_CV,
                        IDENTITE, date(2027, 1, 1))

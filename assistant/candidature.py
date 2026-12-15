@@ -29,6 +29,9 @@ SANS_REVENDICATION = re.compile(
     r"\b(?:pas\s+encore|n'ai\s+(?:pas|jamais)|me\s+former|apprendre|decouvrir|approfondir|not\s+yet|"
     r"eager\s+to\s+learn|willing\s+to\s+learn)\b")
 ANNEES_EXPERIENCE = re.compile(r"\b(\d+)\s*(?:\+\s*)?(?:ans?|annees?|years?)\s+(?:d'|of\s+)?(?:experience)\b")
+# « Étudiant(e) » seulement si le CV le dit (validation du 2026-12-15 : une diplômée d'AEC était
+# présentée comme « étudiante » parce que son CV contenait un diplôme).
+EST_ETUDIANT = re.compile(r"\b(?:etudiant|etudiante|finissant|finissante|en\s+cours)\b")
 LIGNE_LISTE = re.compile(r"^\s*(?:langages?|cadriciels?|frameworks?|outils?|bases?\s+de\s+donnees|competences?|"
                          r"technologies?|logiciels?|systemes?)\s*:", re.I)
 
@@ -132,10 +135,16 @@ def analyser(offre: dict, profil: Profil, texte_cv: str | None, aujourd_hui: dat
     return Adequation(correspondance=corr, points_forts=forts, a_ameliorer=ameliorer, preuves=preuves)
 
 
-def ligne_profil(offre: dict, profil: Profil, identite: Identite, communes: list[str]) -> str:
+def est_etudiant(texte_cv: str | None) -> bool:
+    """Le CV dit-il que la personne étudie encore (« étudiant », « finissant », « en cours ») ?"""
+    return EST_ETUDIANT.search(sans_accents(texte_cv or "")) is not None
+
+
+def ligne_profil(offre: dict, profil: Profil, identite: Identite, communes: list[str],
+                 texte_cv: str | None = None) -> str:
     """Phrase d'accroche du CV, adaptée à l'offre, faite uniquement de faits du profil."""
     e = "e" if identite.feminin else ""
-    statut = f"Étudiant{e} en informatique" if profil.formations else f"Candidat{e} en informatique"
+    statut = f"Étudiant{e} en informatique" if est_etudiant(texte_cv) else f"Candidat{e} en informatique"
     nature = "un stage" if est_un_stage(offre) else "un poste"
     titre = offre["titre"].lower()
     phrase = f"{statut} à la recherche d'{nature} {de(titre)}{titre}."
@@ -148,7 +157,8 @@ def conseils_cv(offre: dict, profil: Profil, texte_cv: str | None, identite: Ide
                 adequation: Adequation) -> list[Conseil]:
     """Suggestions concrètes pour adapter le CV à cette offre (rien n'est ajouté à la place de l'utilisateur)."""
     corr = adequation.correspondance
-    conseils = [Conseil("Phrase d'accroche (en haut du CV)", ligne_profil(offre, profil, identite, corr.communes))]
+    conseils = [Conseil("Phrase d'accroche (en haut du CV)",
+                        ligne_profil(offre, profil, identite, corr.communes, texte_cv))]
     if corr.communes:
         autres = [c for c in profil.competences if c not in corr.communes]
         conseils.append(Conseil(
@@ -204,7 +214,7 @@ def lettre(offre: dict, profil: Profil, texte_cv: str | None, identite: Identite
 
     nature = "stage" if stage else "poste"
     intro = (f"Étudiant{e} en informatique, je vous présente ma candidature au {nature} {de(titre)}{titre}"
-             if profil.formations else f"Je vous présente ma candidature au {nature} {de(titre)}{titre}")
+             if est_etudiant(texte_cv) else f"Je vous présente ma candidature au {nature} {de(titre)}{titre}")
     intro += f" chez {entreprise}" if entreprise else ""
     intro += f", offre publiée sur {source}." if source else "."
 
