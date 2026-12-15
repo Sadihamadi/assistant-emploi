@@ -180,6 +180,14 @@ L'application a été testée de bout en bout avec **trois candidats fictifs**, 
 
 Détails, résultats et limites : [`docs/validation.md`](docs/validation.md).
 
+## Documentation
+
+| Document | Contenu |
+| --- | --- |
+| [`docs/plan.md`](docs/plan.md) | Choix techniques, étapes et journal du projet |
+| [`docs/validation.md`](docs/validation.md) | Validation avec trois profils fictifs, problèmes corrigés, limites |
+| [`docs/demo.md`](docs/demo.md) | Scénario de la démonstration et plan B |
+
 ## Confidentialité
 
 - Mettez votre vrai CV et votre lettre dans le dossier `mes_documents/`. Ce dossier n'est **jamais** publié : il est listé dans `.gitignore`.

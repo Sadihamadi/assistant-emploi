@@ -59,7 +59,7 @@ Chaque étape se termine par : tests verts, mise à jour de ce plan, commit, pui
 | 3 | Interface : offres | 5-7 déc. | Liste, fiche détaillée, recherche, filtres, favoris, lien vers l'offre, bouton « Actualiser » | Recherche (10) | ✅ |
 | 4 | CV et classement | 8-9 déc. | Import PDF, Word ou texte, profil détecté et modifiable, score expliqué | Analyse du CV (10) | ✅ |
 | 5 | Aide à la candidature | 10-12 déc. | Adéquation CV et offre, points forts et à améliorer, CV adapté, lettre, contrôle anti-invention, export Word | Assistance (15) | ✅ |
-| 6 | Validation et oral | 13-15 déc. | Cas réel avec mon CV, bilan anonymisé, README final, diapositives, scénario de démo | Validation (5), pairs (20) | ⏳ |
+| 6 | Validation et oral | 13-15 déc. | Validation avec 3 profils fictifs, README final, diapositives, scénario de démo | Validation (5), pairs (20) | ✅ |
 
 Le 15 décembre sert de marge : on n'ajoute plus de fonctionnalités, on vérifie seulement.
 
@@ -84,6 +84,7 @@ Le 15 décembre sert de marge : on n'ajoute plus de fonctionnalités, on vérifi
 | 2026-12-07 | — | Interface en français (textes d'invite, bouton « Deploy » masqué), titres avec majuscule |
 | 2026-12-07 | 5 | Aide à la candidature (`assistant/candidature.py`) : adéquation, conseils CV, lettre par règles (élision « d'analyste », phrases du CV recollées), contrôle anti-invention ; IA facultative avec accord (`assistant/ia.py`) ; onglet « Candidature », export Word ; 239 tests |
 | 2026-12-15 | 6 | Validation avec 3 profils fictifs (`docs/validation.md`) : 4 problèmes corrigés (une compétence ne suffit plus pour 50 points, « étudiant(e) » seulement si le CV le dit, case « offres fiables », raison du filtre TI) ; 241 tests |
+| 2026-12-15 | 6 | Diapositives (13), scénario de démonstration (`docs/demo.md`) |
 
 ### Étape 1 — à vérifier par Dan sur son PC (réseau)
 - [x] `python collecter.py` : les 5 sources répondent-elles ? → oui, 5 « ok »
